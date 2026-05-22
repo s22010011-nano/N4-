@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>N4で伝える！ごみマナークエスト</title>
+  <style>
+    :root {
+      --bg: #f4fbf8;
+      --panel: #ffffff;
+      --primary: #2f8f6b;
+      --primary-dark: #1f6d51;
+      --accent: #f2b84b;
+      --text: #21343a;
+      --muted: #5f7377;
+      --good: #2e9c63;
+      --bad: #d9534f;
+      --soft: #e6f5ee;
+      --shadow: 0 12px 28px rgba(36, 74, 62, 0.12);
+      --radius: 20px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Hiragino Sans", "Yu Gothic", "Noto Sans JP", system-ui, sans-serif;
+      background:
+        radial-gradient(circle at top right, #e5fff1 0%, transparent 25%),
+        radial-gradient(circle at bottom left, #fff6de 0%, transparent 30%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+
+    .container {
+      width: min(1100px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 24px 0 48px;
+    }
+
+    .hero {
+      background: linear-gradient(135deg, #2f8f6b 0%, #59b98f 100%);
+      color: white;
+      border-radius: 28px;
+      padding: 32px;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::after {
+      content: "🗑️ ♻️ 📘";
+      position: absolute;
+      right: 24px;
+      top: 18px;
+      font-size: 42px;
+      opacity: 0.18;
+      letter-spacing: 8px;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255,255,255,0.18);
+      border: 1px solid rgba(255,255,255,0.28);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 14px;
+      margin-bottom: 10px;
+      backdrop-filter: blur(10px);
+    }
+
+    h1, h2, h3 { line-height: 1.25; margin: 0 0 12px; }
+    h1 { font-size: clamp(30px, 4vw, 48px); }
+    h2 { font-size: clamp(24px, 3vw, 32px); }
+    h3 { font-size: 20px; }
+    p { margin: 0 0 14px; }
+
+    .hero-grid,
+    .cards,
+    .result-grid,
+    .phrase-grid,
+    .tips-grid,
+    .mode-grid {
+      display: grid;
+      gap: 18px;
+    }
+
+    .hero-grid {
+      grid-template-columns: 1.5fr 1fr;
+      margin-top: 18px;
+    }
+
+    .cards { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-top: 24px; }
+    .result-grid { grid-template-columns: 1.2fr .8fr; margin-top: 20px; }
+    .phrase-grid { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+    .tips-grid { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+    .mode-grid { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+
+    .card, .panel {
+      background: var(--panel);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: var(--shadow);
+    }
+
+    .hero-card {
+      background: rgba(255,255,255,0.14);
+      border: 1px solid rgba(255,255,255,0.22);
+      border-radius: 20px;
+      padding: 18px;
+    }
+
+    .small { font-size: 14px; color: var(--muted); }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    button {
+      border: none;
+      border-radius: 14px;
+      padding: 14px 18px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform .15s ease, box-shadow .15s ease, opacity .2s ease;
+    }
+
+    button:hover { transform: translateY(-1px); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+
+    .primary { background: var(--primary); color: white; box-shadow: 0 8px 20px rgba(47,143,107,0.28); }
+    .secondary { background: #ecf6f2; color: var(--primary-dark); }
+    .ghost { background: #fff4d9; color: #76510a; }
+
+    .hidden { display: none !important; }
+
+    .progress-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 10px 0 22px;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-weight: 700;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 14px;
+      background: #dceee6;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-bar > div {
+      height: 100%;
+      width: 0%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #3bb681 0%, #8ad678 100%);
+      transition: width .25s ease;
+    }
+
+    .scenario {
+      padding: 16px 18px;
+      background: var(--soft);
+      border-radius: 16px;
+      border-left: 6px solid var(--primary);
+      margin-bottom: 18px;
+    }
+
+    .options {
+      display: grid;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .option {
+      width: 100%;
+      text-align: left;
+      background: white;
+      border: 2px solid #dbe8e2;
+      color: var(--text);
+      border-radius: 16px;
+      padding: 16px;
+      font-weight: 600;
+      box-shadow: none;
+    }
+
+    .option:hover { border-color: #9ac9b3; }
+    .option.selected { border-color: var(--primary); background: #f1fbf6; }
+    .option.correct { border-color: var(--good); background: #eaf8f0; }
+    .option.wrong { border-color: var(--bad); background: #fff1f0; }
+
+    .feedback {
+      margin-top: 18px;
+      padding: 18px;
+      border-radius: 16px;
+      background: #f8fcfa;
+      border: 1px solid #dbe8e2;
+    }
+
+    .feedback.good { border-color: #bde5c8; background: #f0fbf4; }
+    .feedback.bad { border-color: #f0c5c3; background: #fff4f4; }
+
+    .pill {
+      display: inline-block;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: #eef7f3;
+      color: var(--primary-dark);
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .phrase {
+      background: #f8fbfa;
+      border: 1px solid #dfebe5;
+      border-radius: 16px;
+      padding: 16px;
+    }
+
+    .phrase strong {
+      display: inline-block;
+      margin-bottom: 6px;
+      color: var(--primary-dark);
+    }
+
+    .score-ring {
+      width: 180px;
+      height: 180px;
+      margin: 0 auto 16px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: conic-gradient(#44b67a 0deg, #44b67a 0deg, #dbece4 0deg);
+      position: relative;
+    }
+
+    .score-ring::after {
+      content: "";
+      position: absolute;
+      width: 132px;
+      height: 132px;
+      border-radius: 50%;
+      background: white;
+      box-shadow: inset 0 2px 10px rgba(0,0,0,0.05);
+    }
+
+    .score-ring span {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      font-weight: 800;
+      font-size: 32px;
+      line-height: 1.1;
+    }
+
+    ul.clean {
+      padding-left: 18px;
+      margin: 10px 0 0;
+    }
+
+    .footer-note {
+      margin-top: 26px;
+      color: var(--muted);
+      font-size: 14px;
+      text-align: center;
+    }
+
+    @media (max-width: 860px) {
+      .hero-grid,
+      .result-grid {
+        grid-template-columns: 1fr;
+      }
+      .hero { padding: 24px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <section class="hero">
+      <div class="tag">やさしい日本語 × ごみマナー × N4練習</div>
+      <h1>N4で伝える！<br>ごみマナークエスト</h1>
+      <p>日本語を母語とする人が、外国人に対して「やさしい日本語」でごみマナーを伝える練習ができる、サイト風ミニゲームです。</p>
+      <div class="hero-grid">
+        <div class="hero-card">
+          <h3>ゲームの目標</h3>
+          <p>場面に合った <strong>N4レベルの言い方</strong> を選びながら、短く・やさしく・すぐ伝わる日本語に慣れます。</p>
+          <div class="btn-row">
+            <button class="primary" id="startBtn">ゲームをはじめる</button>
+            <button class="secondary" id="practiceBtn">会話練習モード</button>
+          </div>
+        </div>
+        <div class="hero-card">
+          <h3>やさしい日本語のコツ</h3>
+          <ul class="clean">
+            <li>長い文より、短い文</li>
+            <li>むずかしい漢語より、よく使うことば</li>
+            <li>ルールだけでなく、どうするかも言う</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="cards" style="margin-top: 24px;">
+      <div class="card">
+        <div class="pill">STEP 1</div>
+        <h3>シチュエーションを読む</h3>
+        <p>外国人がごみを出す場面を読み、何を伝えたいかを考えます。</p>
+      </div>
+      <div class="card">
+        <div class="pill">STEP 2</div>
+        <h3>N4に合う文を選ぶ</h3>
+        <p>3つの言い方から、いちばん伝わりやすいものを選びます。</p>
+      </div>
+      <div class="card">
+        <div class="pill">STEP 3</div>
+        <h3>声に出して練習する</h3>
+        <p>正解の文をまねして、自分でも短く言ってみます。</p>
+      </div>
+    </section>
+
+    <section class="panel hidden" id="quizSection" style="margin-top: 28px;">
+      <div class="progress-wrap">
+        <div class="progress-meta">
+          <div id="progressLabel">第1問 / 10問</div>
+          <div id="scoreLabel">スコア 0</div>
+        </div>
+        <div class="progress-bar"><div id="progressBar"></div></div>
+      </div>
+
+      <div class="scenario">
+        <div class="pill" id="categoryPill">シチュエーション</div>
+        <h2 id="questionTitle">ここに問題が表示されます</h2>
+        <p id="questionScenario"></p>
+      </div>
+
+      <div>
+        <h3>この場面で、N4にいちばん合う言い方はどれ？</h3>
+        <div class="options" id="options"></div>
+      </div>
+
+      <div class="feedback hidden" id="feedbackBox"></div>
+
+      <div class="btn-row">
+        <button class="primary" id="nextBtn" disabled>つぎへ</button>
+        <button class="secondary" id="restartBtn">最初から</button>
+      </div>
+    </section>
+
+    <section class="panel hidden" id="resultSection" style="margin-top: 28px;">
+      <h2>けっか</h2>
+      <div class="result-grid">
+        <div class="card">
+          <div class="score-ring" id="scoreRing"><span id="scoreRingText">0<br><small style='font-size:14px;color:#667;'>/ 10</small></span></div>
+          <h3 id="resultTitle">おつかれさまでした！</h3>
+          <p id="resultText">ここに結果が出ます。</p>
+          <div class="btn-row">
+            <button class="primary" id="playAgainBtn">もう一度あそぶ</button>
+            <button class="ghost" id="showPracticeBtn">会話練習へ</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3>復習ポイント</h3>
+          <ul class="clean" id="reviewList"></ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel hidden" id="practiceSection" style="margin-top: 28px;">
+      <h2>会話練習モード</h2>
+      <p>下のミッションを見て、<strong>3文以内</strong>でやさしく言ってみましょう。下にお手本もあります。</p>
+      <div class="mode-grid" style="margin-top: 18px;">
+        <div class="card">
+          <div class="pill">ミッション 1</div>
+          <h3>ペットボトルの場所</h3>
+          <p><strong>場面:</strong> 相手がペットボトルをどこに捨てるかわかりません。</p>
+          <p><strong>お手本:</strong><br>それはペットボトルです。<br>燃えるごみではありません。<br>あそこに捨ててください。</p>
+        </div>
+        <div class="card">
+          <div class="pill">ミッション 2</div>
+          <h3>今日はごみの日ではない</h3>
+          <p><strong>場面:</strong> 相手が今日ごみを出したいですが、今日は出せません。</p>
+          <p><strong>お手本:</strong><br>今日はごみの日ではありません。<br>今日は出せません。<br>明日の朝、出してください。</p>
+        </div>
+        <div class="card">
+          <div class="pill">ミッション 3</div>
+          <h3>びん・缶・ペットボトルを分ける</h3>
+          <p><strong>場面:</strong> 相手が全部いっしょに持っています。</p>
+          <p><strong>お手本:</strong><br>びんと缶とペットボトルは、分けてください。<br>これはびんです。<br>これは缶です。<br>これはペットボトルです。</p>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="secondary" id="backToTopBtn">トップへもどる</button>
+        <button class="primary" id="fromPracticeStartBtn">クイズをはじめる</button>
+      </div>
+    </section>
+
+    <section class="panel" style="margin-top: 28px;">
+      <h2>すぐ使えるやさしい日本語フレーズ</h2>
+      <div class="phrase-grid" style="margin-top: 18px;">
+        <div class="phrase">
+          <strong>注意するとき</strong>
+          <p>ここに捨ててください。<br>あそこに置いてください。<br>それはだめです。<br>分けてください。<br>袋を使ってください。</p>
+        </div>
+        <div class="phrase">
+          <strong>日にち・時間を言うとき</strong>
+          <p>今日はごみの日です。<br>今日はごみの日ではありません。<br>明日、出してください。<br>朝、出してください。<br>夜はだめです。</p>
+        </div>
+        <div class="phrase">
+          <strong>ルールを見せるとき</strong>
+          <p>この紙を見てください。<br>ここに書いてあります。<br>このルールでお願いします。</p>
+        </div>
+        <div class="phrase">
+          <strong>安心させるとき</strong>
+          <p>大丈夫です。<br>いいですね。<br>そうです。<br>OKです。<br>わからないときは聞いてください。</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" style="margin-top: 28px;">
+      <h2>難しい言い方 → N4向けの言いかえ</h2>
+      <div class="tips-grid" style="margin-top: 18px;">
+        <div class="card"><strong>分別してください</strong><p>→ 分けてください</p></div>
+        <div class="card"><strong>所定の場所に排出してください</strong><p>→ ここに出してください</p></div>
+        <div class="card"><strong>可燃ごみです</strong><p>→ 燃えるごみです</p></div>
+        <div class="card"><strong>回収日ではありません</strong><p>→ 今日はごみの日ではありません</p></div>
+        <div class="card"><strong>ご遠慮ください</strong><p>→ しないでください</p></div>
+      </div>
+    </section>
+
+    <p class="footer-note">作成内容: N4レベルでごみマナーを伝える練習用の、日本語学習サポートゲームサイト</p>
+  </div>
+
+  <script>
+    const quizData = [
+      {
+        category: "分別",
+        title: "ペットボトルを燃えるごみに入れようとしています。",
+        scenario: "やさしく止めて、正しい場所を伝えたいです。",
+        options: [
+          "ペットボトルは可燃系廃棄物ではありません。",
+          "それ、違います。ペットボトルはあそこに捨ててください。",
+          "分別区分を再確認してください。"
+        ],
+        answer: 1,
+        reason: "『違います』『あそこに捨ててください』は短くてわかりやすく、N4に合います。",
+        model: "それ、違います。ペットボトルはあそこに捨ててください。",
+        review: "場所を伝えるときは『あそこです』『ここに捨ててください』が便利。"
+      },
+      {
+        category: "分別",
+        title: "びんと缶を同じ袋に入れています。",
+        scenario: "分けてほしいことを、やさしく伝えたいです。",
+        options: [
+          "びんと缶は分別対象が異なります。",
+          "びんと缶は分けてください。",
+          "びん・缶類は同一袋への混載を避けてください。"
+        ],
+        answer: 1,
+        reason: "『分けてください』は基本の表現で、動作がすぐわかります。",
+        model: "びんと缶は分けてください。",
+        review: "『分別』より『分ける』の方がやさしい日本語になりやすいです。"
+      },
+      {
+        category: "曜日・日付",
+        title: "今日はごみの日ではありません。",
+        scenario: "今日、ごみを出せないことを伝えたいです。",
+        options: [
+          "本日は回収対象日ではありません。",
+          "今日はごみの日ではありません。",
+          "収集スケジュール外です。"
+        ],
+        answer: 1,
+        reason: "『ごみの日』は生活の言い方としてわかりやすく、N4レベルでも理解しやすいです。",
+        model: "今日はごみの日ではありません。",
+        review: "『回収日』より『ごみの日』が自然でやさしいです。"
+      },
+      {
+        category: "ごみ袋",
+        title: "ごみ袋を使わず、そのまま置こうとしています。",
+        scenario: "袋を使ってほしいことを伝えたいです。",
+        options: [
+          "指定袋を使用してください。",
+          "ごみ袋を使ってください。",
+          "廃棄時には専用袋の利用が必要です。"
+        ],
+        answer: 1,
+        reason: "『使ってください』はシンプルで、その場で言いやすいです。",
+        model: "ごみ袋を使ってください。",
+        review: "専門語より、まずは『ごみ袋』など身近な言い方を使いましょう。"
+      },
+      {
+        category: "マナー",
+        title: "コンビニの前で、家のごみを捨てようとしています。",
+        scenario: "ここには捨てられないと伝えたいです。",
+        options: [
+          "家庭ごみの投棄はご遠慮ください。",
+          "家のごみは、ここに捨てないでください。",
+          "店舗用ごみ箱への家庭系廃棄物の投入は禁止です。"
+        ],
+        answer: 1,
+        reason: "『〜ないでください』は、禁止をやさしく伝える基本表現です。",
+        model: "家のごみは、ここに捨てないでください。",
+        review: "禁止を言うときは『〜ないでください』がN4向け。"
+      },
+      {
+        category: "時間",
+        title: "相手が夜にごみを出そうとしています。",
+        scenario: "朝に出してほしいことを伝えたいです。",
+        options: [
+          "排出時間帯を守ってください。",
+          "夜はだめです。朝、出してください。",
+          "所定の時間帯以外の排出はご遠慮ください。"
+        ],
+        answer: 1,
+        reason: "『夜はだめです』『朝、出してください』のように短く切ると、ぐっと伝わりやすくなります。",
+        model: "夜はだめです。朝、出してください。",
+        review: "時間の説明は、短い文を2つに分けると理解しやすいです。"
+      },
+      {
+        category: "場所",
+        title: "『どこに捨てますか』と聞かれました。",
+        scenario: "燃えるごみの場所を教えたいです。",
+        options: [
+          "可燃ごみの集積所は建物裏手にあります。",
+          "燃えるごみはあそこです。",
+          "可燃系の排出場所は裏側になります。"
+        ],
+        answer: 1,
+        reason: "『〜はあそこです』は、場所を教えるときにとても使いやすい型です。",
+        model: "燃えるごみはあそこです。",
+        review: "『可燃ごみ』より『燃えるごみ』を優先するとやさしくなります。"
+      },
+      {
+        category: "洗う",
+        title: "牛乳パックを普通のごみに入れています。",
+        scenario: "洗ってから出すことを伝えたいです。",
+        options: [
+          "紙パックは洗浄後に排出してください。",
+          "これは洗ってから出してください。",
+          "容器内部をすすいだうえで分別してください。"
+        ],
+        answer: 1,
+        reason: "『洗ってから出してください』は順番もわかりやすく、すぐ使えます。",
+        model: "これは洗ってから出してください。",
+        review: "『〜てから』は、順番を伝えるのに便利なN4表現です。"
+      },
+      {
+        category: "ルール確認",
+        title: "ごみのルールが書いてある紙を見せます。",
+        scenario: "相手にルールを読んでほしいです。",
+        options: [
+          "分別ガイドラインをご確認ください。",
+          "このルールを見てください。",
+          "廃棄要領はこちらを参照してください。"
+        ],
+        answer: 1,
+        reason: "『見てください』は基本的でわかりやすく、N4でも理解しやすいです。",
+        model: "このルールを見てください。",
+        review: "『確認』より『見る』の方が初級学習者には伝わりやすいです。"
+      },
+      {
+        category: "ほめる",
+        title: "相手がごみを正しく分けられました。",
+        scenario: "やさしくほめて安心させたいです。",
+        options: [
+          "適切に分別できています。",
+          "いいですね。大丈夫です。",
+          "分別方法に問題ありません。"
+        ],
+        answer: 1,
+        reason: "『いいですね』『大丈夫です』は、やさしくて安心できる言い方です。",
+        model: "いいですね。大丈夫です。",
+        review: "正解を伝えるだけでなく、安心させることばも大切です。"
+      }
+    ];
+
+    let current = 0;
+    let score = 0;
+    let answered = false;
+    let shuffled = [];
+    let reviews = [];
+
+    const quizSection = document.getElementById('quizSection');
+    const resultSection = document.getElementById('resultSection');
+    const practiceSection = document.getElementById('practiceSection');
+    const progressLabel = document.getElementById('progressLabel');
+    const scoreLabel = document.getElementById('scoreLabel');
+    const progressBar = document.getElementById('progressBar');
+    const categoryPill = document.getElementById('categoryPill');
+    const questionTitle = document.getElementById('questionTitle');
+    const questionScenario = document.getElementById('questionScenario');
+    const optionsEl = document.getElementById('options');
+    const feedbackBox = document.getElementById('feedbackBox');
+    const nextBtn = document.getElementById('nextBtn');
+    const reviewList = document.getElementById('reviewList');
+    const scoreRing = document.getElementById('scoreRing');
+    const scoreRingText = document.getElementById('scoreRingText');
+    const resultTitle = document.getElementById('resultTitle');
+    const resultText = document.getElementById('resultText');
+
+    function shuffle(array) {
+      return [...array].sort(() => Math.random() - 0.5);
+    }
+
+    function startGame() {
+      current = 0;
+      score = 0;
+      answered = false;
+      reviews = [];
+      shuffled = shuffle(quizData);
+      resultSection.classList.add('hidden');
+      practiceSection.classList.add('hidden');
+      quizSection.classList.remove('hidden');
+      renderQuestion();
+      quizSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function renderQuestion() {
+      answered = false;
+      feedbackBox.className = 'feedback hidden';
+      nextBtn.disabled = true;
+
+      const item = shuffled[current];
+      progressLabel.textContent = `第${current + 1}問 / ${shuffled.length}問`;
+      scoreLabel.textContent = `スコア ${score}`;
+      progressBar.style.width = `${(current / shuffled.length) * 100}%`;
+      categoryPill.textContent = item.category;
+      questionTitle.textContent = item.title;
+      questionScenario.textContent = item.scenario;
+      optionsEl.innerHTML = '';
+
+      item.options.forEach((text, index) => {
+        const btn = document.createElement('button');
+        btn.className = 'option';
+        btn.innerHTML = `<strong>${String.fromCharCode(65 + index)}.</strong> ${text}`;
+        btn.addEventListener('click', () => selectOption(index, btn));
+        optionsEl.appendChild(btn);
+      });
+    }
+
+    function selectOption(index, btn) {
+      if (answered) return;
+      answered = true;
+
+      const item = shuffled[current];
+      const buttons = [...document.querySelectorAll('.option')];
+      buttons.forEach((b, i) => {
+        b.disabled = true;
+        if (i === item.answer) b.classList.add('correct');
+      });
+
+      let isCorrect = index === item.answer;
+      if (isCorrect) {
+        score += 1;
+        btn.classList.add('selected');
+        feedbackBox.className = 'feedback good';
+        feedbackBox.innerHTML = `
+          <h3>正解です！</h3>
+          <p>${item.reason}</p>
+          <p><strong>お手本:</strong> ${item.model}</p>
+          <p class="small">声に出して、2回言ってみましょう。</p>
+        `;
+      } else {
+        btn.classList.add('wrong');
+        feedbackBox.className = 'feedback bad';
+        feedbackBox.innerHTML = `
+          <h3>おしいです</h3>
+          <p>${item.reason}</p>
+          <p><strong>正解のお手本:</strong> ${item.model}</p>
+          <p class="small">むずかしい漢語より、短いことばを選ぶのがポイントです。</p>
+        `;
+      }
+
+      feedbackBox.classList.remove('hidden');
+      scoreLabel.textContent = `スコア ${score}`;
+      reviews.push(item.review);
+      nextBtn.disabled = false;
+      progressBar.style.width = `${((current + 1) / shuffled.length) * 100}%`;
+    }
+
+    function showResults() {
+      quizSection.classList.add('hidden');
+      resultSection.classList.remove('hidden');
+      const percent = Math.round((score / shuffled.length) * 100);
+      const deg = Math.round((score / shuffled.length) * 360);
+      scoreRing.style.background = `conic-gradient(#44b67a 0deg, #44b67a ${deg}deg, #dbece4 ${deg}deg)`;
+      scoreRingText.innerHTML = `${score}<br><small style='font-size:14px;color:#667;'>/ ${shuffled.length}</small>`;
+
+      if (score >= 8) {
+        resultTitle.textContent = 'とても上手です！';
+        resultText.textContent = '短く、やさしく、ごみマナーを伝える力がしっかりあります。会話練習モードでもう一歩自然さを上げましょう。';
+      } else if (score >= 5) {
+        resultTitle.textContent = 'いい感じです！';
+        resultText.textContent = '伝わる文は選べています。次は、むずかしい言い方をもっと短く言いかえる練習をするとさらに良くなります。';
+      } else {
+        resultTitle.textContent = 'ここから伸びます！';
+        resultText.textContent = '内容は合っていても、ことばが少しむずかしいことがあります。フレーズ集を見て、まずは短い文から練習しましょう。';
+      }
+
+      reviewList.innerHTML = '';
+      [...new Set(reviews)].slice(0, 6).forEach(text => {
+        const li = document.createElement('li');
+        li.textContent = text;
+        reviewList.appendChild(li);
+      });
+
+      resultSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    nextBtn.addEventListener('click', () => {
+      if (current < shuffled.length - 1) {
+        current += 1;
+        renderQuestion();
+      } else {
+        showResults();
+      }
+    });
+
+    document.getElementById('startBtn').addEventListener('click', startGame);
+    document.getElementById('practiceBtn').addEventListener('click', () => {
+      practiceSection.classList.remove('hidden');
+      practiceSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    document.getElementById('showPracticeBtn').addEventListener('click', () => {
+      resultSection.classList.add('hidden');
+      practiceSection.classList.remove('hidden');
+      practiceSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    document.getElementById('backToTopBtn').addEventListener('click', () => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    document.getElementById('fromPracticeStartBtn').addEventListener('click', startGame);
+    document.getElementById('restartBtn').addEventListener('click', startGame);
+    document.getElementById('playAgainBtn').addEventListener('click', startGame);
+  </script>
+</body>
+</html>
